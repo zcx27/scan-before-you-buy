@@ -1,6 +1,7 @@
 {
   "name": "longtail-app",
   "scripts": {
+    "postinstall": "node scripts/generate-icons.js",
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
     "build": "tsc --noEmit && npm run android:build",
