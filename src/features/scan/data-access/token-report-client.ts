@@ -50,7 +50,14 @@ export async function fetchTokenReport(input: string, options: FetchTokenReportO
     throw new TokenReportError('invalid-address', '没有识别出有效的 Solana 合约地址')
   }
 
-  const proxyBaseUrl = (options.proxyBaseUrl ?? process.env.EXPO_PUBLIC_REPORT_PROXY_URL ?? '').replace(/\/+$/, '')
+  // Public proxy URL (not a secret; the CoinGecko key stays on the Worker).
+  // Hardcoded fallback because CI bundles JS in the Gradle step, where the
+  // EXPO_PUBLIC_ env var from the prebuild step is not present.
+  const proxyBaseUrl = (
+    options.proxyBaseUrl ??
+    process.env.EXPO_PUBLIC_REPORT_PROXY_URL ??
+    'https://scan-proxy.2361400092.workers.dev'
+  ).replace(/\/+$/, '')
   if (!proxyBaseUrl) {
     throw new TokenReportError('proxy-not-configured', '数据代理尚未配置')
   }
