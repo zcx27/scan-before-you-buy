@@ -1,0 +1,34 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Expo prebuild (Android)
+        run: npx expo prebuild -p android --no-install
+        env:
+          EXPO_PUBLIC_REPORT_PROXY_URL: https://scan-proxy.2361400092.workers.dev
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --console=plain
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: longtail-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
