@@ -1,63 +1,73 @@
-# longtail-app
+# ScanBeforeYouBuy — 扫码验币 (Token Safety Check)
 
-This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
-[@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
-mobile wallet, read account state, and run example wallet actions.
+Before you buy a Solana token on your phone, check it. Paste the token's
+contract address and ScanBeforeYouBuy pulls live CoinGecko on-chain data
+into a one-screen safety report: an explainable 0–100 safety score, price,
+market cap, total liquidity, 24h volume, 24h price change and oldest pool
+age, with danger signals flagged. Past checks are kept in on-device history.
+If the report looks acceptable, connect your Solana mobile wallet and
+continue from there.
 
-## Technologies
+中文：买 Solana 代币前先验一验。粘贴合约地址，一屏出安全报告（0–100
+可解释安全分、价格、市值、流动性、24h 成交量与涨跌、池龄，危险信号
+标出），查过的代币保存在本地历史记录；没问题再连手机钱包继续。
 
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
-- [Expo](https://expo.dev)
-- [HeroUI Native](https://heroui.com/docs/native)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
+## Install 安装
 
-## Included wallet flows
+1. Download the APK from the GitHub Release: https://github.com/zcx27/scan-before-you-buy/releases
+2. Install it on any Android phone (allow installs from your browser/files
+   app when prompted). No Seeker device required; the wallet flow works
+   with any Mobile Wallet Adapter wallet, or the official Fake Wallet.
 
-- Connect and disconnect a mobile wallet.
-- Read the connected account balance and recent activity for the selected cluster.
-- Show the connected wallet's primary `.skr` domain and a "Seeker verified" badge when it holds a Seeker Genesis Token.
-- Sign a message with the connected account.
-- Sign a memo transaction.
-- Sign a Solana Sign-In payload.
-- Sign and submit a memo transaction after checking the connected account can pay the transaction fee.
+中文：从 GitHub Release 下载 APK 装到任意安卓手机即可，不需要 Seeker
+真机；钱包流程可用任意支持 MWA 的钱包或官方 Fake Wallet。
 
-## Get started
+Demo video 演示视频: [VIDEO_URL — to be filled after public upload]
 
-1. Install dependencies.
+## How CoinGecko API is used
 
-   ```bash
-   npm install
-   ```
+- The app never ships a CoinGecko API key. It calls a small proxy
+  (`proxy/worker.mjs`, deployed at https://scan-proxy.2361400092.workers.dev)
+  that holds the key as a server-side secret and forwards exactly two
+  CoinGecko on-chain endpoints:
+  - `GET /onchain/networks/solana/tokens/{address}` — price, FDV/market cap,
+    24h volume, top pools
+  - `GET /onchain/networks/solana/tokens/{address}/pools` — per-pool
+    liquidity (`reserve_in_usd`, summed for total liquidity), pool creation
+    time (oldest pool = pool age), 24h price change
+- The proxy validates the address format, rejects every other path, and
+  caches responses for 60 seconds.
+- The safety score is computed on-device from liquidity, pool age, 24h
+  volatility, pool count and turnover, with each factor shown in the
+  report. Holder distribution and mint/freeze authority are not returned
+  by these endpoints, so the report does not guess them.
+- Attribution: "Data by CoinGecko" is shown on the report screen.
 
-2. Build and run the Android development client.
+中文：App 不带密钥，走自建小代理转发 CoinGecko 两条 onchain 接口；
+安全分在手机本地按流动性、池龄、24h 波动、池数、换手计算并逐项展示；
+持有人/mint 权限接口不给，不编造；报告页有 Data by CoinGecko 署名。
 
-   ```bash
-   npm run android
-   ```
+## How Solana Mobile is used
 
-This template depends on native modules and `expo-dev-client`, so use a development build instead of Expo Go.
+- Built on the official Expo Kit Wallet template (Expo + React Native +
+  Solana Kit), a native Android app — not a web wrapper.
+- Wallet connection uses Mobile Wallet Adapter (MWA) via
+  `@wallet-ui/react-native-kit`: the Wallet tab hands off to the user's
+  wallet app for connection and signing; keys never leave the wallet.
+  Verified on a physical Android phone with the official Fake Wallet.
 
-You can start developing by editing the files inside the `src` directory. Expo Router routes live in `src/app`, and
-feature code lives in `src/features`.
+中文：基于官方 Expo Kit Wallet 模板的原生安卓应用；钱包页经 MWA 调起
+用户钱包完成连接与签名，私钥不出钱包；已在真机用官方 Fake Wallet 验证。
 
-## Wallet and network notes
+## Screenshots 截图
 
-- Devnet and Testnet have default RPC URLs. Localhost and Mainnet are disabled until you add an RPC URL in
-  Settings > Cluster.
-- The `.skr` domain and Seeker Genesis Token lookups always read from mainnet through the public
-  `https://api.mainnet-beta.solana.com` RPC, whichever cluster is selected.
-- The app asks the selected mobile wallet to approve connection, message signing, sign-in, transaction signing, and
-  transaction submission requests.
-- The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
-  balance for the estimated fee before submitting.
+| Home 首页 | USDC report 报告（76 分） | Wallet connected 钱包已连接 |
+|---|---|---|
+| ![Home](docs/screenshots/01-home.jpg) | ![USDC report](docs/screenshots/02-usdc-report.jpg) | ![Wallet](docs/screenshots/03-wallet-connected.jpg) |
 
-## Learn more
+## Disclaimer
 
-To learn more about developing your project with Expo, look at the following resources:
+ScanBeforeYouBuy flags obvious on-chain danger signals only. It is not
+financial advice, and a clean report does not guarantee a token is safe.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
-- [Solana Kit documentation](https://www.solanakit.com/): Learn how to use the JavaScript SDK for Solana.
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Wallet UI documentation](https://wallet-ui.dev/): Learn how to build wallet-enabled Solana apps on web and mobile.
+中文：只提示明显危险信号，不构成投资建议，报告干净不等于代币安全。
