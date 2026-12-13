@@ -2,12 +2,14 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#070B14",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "package": "com.anonymous.longtail_app",
       "predictiveBackGestureEnabled": false
     },
@@ -19,16 +21,9 @@
     "ios": {
       "icon": "./assets/expo.icon"
     },
-    "name": "Longtail App",
+    "name": "ScanBeforeYouBuy 扫码验币",
     "orientation": "portrait",
     "plugins": [
-      [
-        "expo-dev-client",
-        {
-          "showMenuAtLaunch": false,
-          "skipOnboarding": true
-        }
-      ],
       "expo-router",
       [
         "expo-splash-screen",
@@ -37,15 +32,16 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#070B14"
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      "./plugins/with-standalone.js"
     ],
-    "scheme": "longtail-app",
-    "slug": "longtail-app",
-    "userInterfaceStyle": "automatic",
+    "scheme": "scan-before-you-buy",
+    "slug": "scan-before-you-buy",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

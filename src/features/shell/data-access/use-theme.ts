@@ -5,8 +5,8 @@ import { Uniwind, useUniwind } from 'uniwind'
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
 
-const ACTIVE_TINT = '#208AEF'
-const BG_DARK = '#000000'
+const ACTIVE_TINT = '#E8C476'
+const BG_DARK = '#070B14'
 const BG_LIGHT = '#FFFFFF'
 const FG_DARK = '#FAFAFA'
 const FG_LIGHT = '#111827'

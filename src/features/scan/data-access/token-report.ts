@@ -47,6 +47,16 @@ export interface TokenReport {
   signals: RiskSignal[]
   verdict: ReportVerdict
   verdictLabel: string
+  /** Safety score 0-100; higher is safer. Explainable via scoreFactors. */
+  safetyScore: number
+  scoreLabel: string
+  scoreFactors: ScoreFactor[]
+}
+
+export interface ScoreFactor {
+  label: string
+  /** Points added (positive) or deducted (negative) from the base score. */
+  points: number
 }
 
 /** Thresholds from DEV-PLAN.md section 4. */
@@ -237,6 +247,15 @@ export function buildTokenReport(input: BuildReportInput): TokenReport {
     detail: '暂无数据（数据源不提供）',
   })
 
+  const { safetyScore, scoreLabel, scoreFactors } = computeSafetyScore({
+    liquidityUsd,
+    oldestPoolAgeDays,
+    priceChange24hPct,
+    volume24hUsd: nestedNumber(tokenAttrs, 'volume_usd', 'h24'),
+    marketCapUsd: toNumber(tokenAttrs.market_cap_usd),
+    poolCount: pools.length,
+  })
+
   const hasDanger = signals.some((signal) => signal.severity === 'danger')
   const hasWarning = signals.some((signal) => signal.severity === 'warning')
   const verdict: ReportVerdict = hasDanger ? 'high-risk' : hasWarning ? 'caution' : 'no-obvious-danger'
@@ -257,7 +276,69 @@ export function buildTokenReport(input: BuildReportInput): TokenReport {
     signals,
     verdict,
     verdictLabel,
+    safetyScore,
+    scoreLabel,
+    scoreFactors,
   }
+}
+
+/**
+ * Explainable safety score: start at 50, add/subtract for each observable
+ * factor, clamp to 0-100. Missing data scores neutral-negative (unknown is
+ * not safe), never positive.
+ */
+export function computeSafetyScore(input: {
+  liquidityUsd: number | null
+  oldestPoolAgeDays: number | null
+  priceChange24hPct: number | null
+  volume24hUsd: number | null
+  marketCapUsd: number | null
+  poolCount: number
+}): { safetyScore: number; scoreLabel: string; scoreFactors: ScoreFactor[] } {
+  const factors: ScoreFactor[] = []
+  const add = (label: string, points: number) => factors.push({ label, points })
+
+  if (input.liquidityUsd === null) add('无流动性数据', -25)
+  else if (input.liquidityUsd >= 1_000_000) add('流动性充足（≥$1M）', 20)
+  else if (input.liquidityUsd >= 100_000) add('流动性较好（≥$100K）', 14)
+  else if (input.liquidityUsd >= RISK_THRESHOLDS.minLiquidityUsd) add('流动性过警戒线', 6)
+  else add('流动性极低', -25)
+
+  if (input.oldestPoolAgeDays === null) add('上线时长未知', -8)
+  else if (input.oldestPoolAgeDays >= 180) add('上线半年以上', 15)
+  else if (input.oldestPoolAgeDays >= 30) add('上线超过一个月', 10)
+  else if (input.oldestPoolAgeDays >= RISK_THRESHOLDS.minPoolAgeDays) add('上线超过一周', 4)
+  else add('刚上线不到一周', -20)
+
+  if (input.priceChange24hPct === null) add('涨跌数据缺失', -5)
+  else if (Math.abs(input.priceChange24hPct) <= 10) add('24h 波动平稳', 8)
+  else if (Math.abs(input.priceChange24hPct) <= RISK_THRESHOLDS.maxPriceSwing24hPct) add('24h 波动偏大', 0)
+  else add('24h 剧烈波动', -12)
+
+  if (input.poolCount >= 5) add('多个交易池', 5)
+  else if (input.poolCount >= 2) add('不止一个交易池', 2)
+  else if (input.poolCount === 1) add('只有一个交易池', -3)
+
+  if (input.volume24hUsd !== null && input.liquidityUsd !== null && input.liquidityUsd > 0) {
+    const turnover = input.volume24hUsd / input.liquidityUsd
+    if (turnover > 5) add('成交量远超流动性（疑似刷量）', -8)
+    else if (turnover >= 0.05) add('成交活跃度正常', 4)
+    else add('几乎无人交易', -6)
+  }
+
+  if (input.marketCapUsd !== null && input.liquidityUsd !== null && input.marketCapUsd > 0) {
+    if (input.liquidityUsd / input.marketCapUsd < 0.01) add('流动性不足市值的 1%', -8)
+  }
+
+  // Holders / mint-freeze authority are not in the data source: small
+  // deduction so a perfect 100 is impossible without that evidence.
+  add('持有人与权限数据缺失', -5)
+
+  const raw = 50 + factors.reduce((sum, f) => sum + f.points, 0)
+  const safetyScore = Math.max(0, Math.min(100, Math.round(raw)))
+  const scoreLabel =
+    safetyScore >= 75 ? '相对安全' : safetyScore >= 55 ? '中性' : safetyScore >= 35 ? '风险偏高' : '高风险'
+  return { safetyScore, scoreLabel, scoreFactors: factors }
 }
 
 export function formatUsd(value: number | null): string {
