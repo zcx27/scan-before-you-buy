@@ -22,7 +22,7 @@ continue from there.
 中文：从 GitHub Release 下载 APK 装到任意安卓手机即可，不需要 Seeker
 真机；钱包流程可用任意支持 MWA 的钱包或官方 Fake Wallet。
 
-Demo video 演示视频: [VIDEO_URL — to be filled after public upload]
+Demo video 演示视频: https://x.com/27ZCX/status/2132694319769567392
 
 ## How CoinGecko API is used
 
